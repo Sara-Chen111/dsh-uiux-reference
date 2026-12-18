@@ -5,8 +5,8 @@
  * in the main panel. The row also offers "pin to left sidebar": the atlas
  * then joins the sidebar's own panel list (and can be unpinned there with
  * the sidebar's native pin button). The atlas is the original single-file
- * page, embedded verbatim (srcdoc); the only addition is a dark stylesheet
- * that goes live while the host is in a dark colour scheme.
+ * page, embedded verbatim (srcdoc); the host view omits the browser tab icon
+ * and uses a dark stylesheet while the host is in a dark colour scheme.
  *
  * build.mjs replaces the three string placeholders below with real string
  * literals: the atlas HTML, the dark stylesheet, and the plugin stylesheet.
@@ -21,9 +21,31 @@ window.__ModuleLoader__.load({
     const { useEffect, useRef } = React;
 
     const PANEL_ID = 'dsh-uiux-reference';
-    const ENTRY_LABEL = 'UX｜UI 素材参考集';
     const PIN_STORAGE_KEY = 'dsh-uiux-reference:pinned';
-    const PIN_LABEL = '固定到左侧栏';
+    // srcdoc and its host share the same origin and storage. The iframe
+    // remains the authority after a manual choice, even with storage blocked.
+    const languageListeners = new Set();
+    function initialLanguage() {
+      try {
+        const saved = window.localStorage.getItem('ux-atlas-1-lang');
+        if (saved === 'en' || saved === 'zh') return saved;
+      } catch (error) {
+        // A storage policy need not prevent the atlas opening.
+      }
+      const locale = window.navigator && window.navigator.language;
+      return /^zh(?:-|$)/i.test(locale || 'zh') ? 'zh' : 'en';
+    }
+    let language = initialLanguage();
+    function entryLabel() {
+      return language === 'zh' ? 'UX｜UI 素材参考集' : 'UX/UI Reference Atlas';
+    }
+    function syncLanguage(event) {
+      const lang = event.currentTarget.document.documentElement.lang;
+      const next = lang === 'en' ? 'en' : 'zh';
+      if (next === language) return;
+      language = next;
+      for (const listener of languageListeners) listener(next);
+    }
 
     const SITE_HTML = '__UXR_SITE_HTML__';
     const DARK_CSS = '__UXR_DARK_CSS__';
@@ -44,9 +66,12 @@ window.__ModuleLoader__.load({
       }
     }
 
+    let sessionPinned = readPinned();
+
     /** Remember the pin choice so it survives a reload (the host's own pin
      *  state is in memory only). */
     function writePinned(pinned) {
+      sessionPinned = pinned;
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
           window.localStorage.setItem(PIN_STORAGE_KEY, pinned ? '1' : '0');
@@ -56,9 +81,9 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** The atlas as the iframe sees it: original page + (inert) dark sheet. */
+    /** Keep the standalone favicon out of srcdoc under the DSH image policy. */
     function buildSiteDoc(dark) {
-      let doc = SITE_HTML;
+      let doc = SITE_HTML.replace(/<link rel="icon" href="data:image\/svg\+xml,[^"]*">\n?/, '');
       const darkStyle = '<style id="dsh-uiux-dark-theme">\n' + DARK_CSS + '\n</style>\n';
       doc = doc.replace(HEAD_CLOSE, darkStyle + HEAD_CLOSE);
       if (dark) doc = doc.replace(HTML_OPEN_LIGHT, HTML_OPEN_DARK);
@@ -141,6 +166,12 @@ window.__ModuleLoader__.load({
      * steps aside.
      */
     function MoreMenuRow(props) {
+      const [locale, setLocale] = React.useState(language);
+      useEffect(function () {
+        languageListeners.add(setLocale);
+        return function () { languageListeners.delete(setLocale); };
+      }, []);
+      const english = locale === 'en';
       const onDismiss = props && props.onDismiss;
       const openAtlas = props && props.openAtlas;
       const pinToSidebar = props && props.pinToSidebar;
@@ -188,7 +219,7 @@ window.__ModuleLoader__.load({
             type: 'button',
             role: 'menuitem',
             className: 'uxr-more-item',
-            title: ENTRY_LABEL,
+            title: entryLabel(),
             onClick: function () {
               try {
                 if (typeof onDismiss === 'function') onDismiss();
@@ -203,14 +234,14 @@ window.__ModuleLoader__.load({
             }
           },
             h('span', { className: 'uxr-more-icon' }, h(FlowerGlyph, { size: 14 })),
-            h('span', { className: 'uxr-more-label' }, ENTRY_LABEL)
+            h('span', { className: 'uxr-more-label' }, entryLabel())
           ),
           h('button', {
             type: 'button',
             role: 'menuitem',
             className: 'uxr-more-pin',
-            title: PIN_LABEL,
-            'aria-label': '将 ' + ENTRY_LABEL + ' 固定到左侧栏',
+            title: english ? 'Pin to sidebar' : '固定到左侧栏',
+            'aria-label': english ? 'Pin ' + entryLabel() + ' to sidebar' : '将 ' + entryLabel() + ' 固定到左侧栏',
             onClick: onPinClick
           }, h(PinGlyph, { size: 14 }))
         ),
@@ -225,6 +256,7 @@ window.__ModuleLoader__.load({
      * forwarded as the html[data-dsh-dark] attribute.
      */
     function AtlasPage(props) {
+      const [locale, setLocale] = React.useState(language);
       const colorScheme = props.useTheme(function (snapshot) {
         return snapshot && snapshot.active ? snapshot.active.colorScheme : undefined;
       });
@@ -239,6 +271,14 @@ window.__ModuleLoader__.load({
       darkRef.current = isDark;
 
       useEffect(function () {
+        const frame = frameRef.current;
+        languageListeners.add(setLocale);
+        return function () {
+          languageListeners.delete(setLocale);
+          if (frame && frame.contentWindow) frame.contentWindow.removeEventListener('ux-atlas:language', syncLanguage);
+        };
+      }, []);
+      useEffect(function () {
         applyFrameTheme(frameRef.current, isDark);
       }, [isDark]);
 
@@ -246,10 +286,15 @@ window.__ModuleLoader__.load({
         h('iframe', {
           ref: frameRef,
           className: 'uxr-atlas-frame',
-          title: ENTRY_LABEL,
+          title: locale === 'zh' ? 'UX｜UI 素材参考集' : 'UX/UI Reference Atlas',
           srcDoc: srcDocRef.current,
           onLoad: function () {
-            applyFrameTheme(frameRef.current, darkRef.current);
+            const frame = frameRef.current;
+            applyFrameTheme(frame, darkRef.current);
+            if (frame && frame.contentWindow) {
+              frame.contentWindow.addEventListener('ux-atlas:language', syncLanguage);
+              syncLanguage({ currentTarget: frame.contentWindow });
+            }
           }
         })
       );
@@ -280,7 +325,7 @@ window.__ModuleLoader__.load({
             name: 'sidebar.panellist',
             id: PANEL_ID,
             order: 25,
-            label: ENTRY_LABEL
+            label: entryLabel()
           }, SidebarEntryIcon);
         } catch (error) {
           sidebarEntryDispose = null;
@@ -288,9 +333,23 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // Refresh just the label registration. Do not remount the main panel
+      // or change the user's pinned preference while switching languages.
+      ctx.effect(function () {
+        function updateEntry() {
+          if (sidebarEntryDispose === null) return;
+          const dispose = sidebarEntryDispose;
+          sidebarEntryDispose = null;
+          dispose();
+          if (sessionPinned) ensureSidebarEntry();
+        }
+        languageListeners.add(updateEntry);
+        return function () { languageListeners.delete(updateEntry); };
+      });
+
       ctx.slots.inject('sidebar.panellist', function () {
         sidebarSlotReady = true;
-        if (readPinned()) ensureSidebarEntry();
+        if (sessionPinned) ensureSidebarEntry();
         return function () {
           sidebarSlotReady = false;
           if (sidebarEntryDispose !== null) {

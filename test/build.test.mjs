@@ -23,11 +23,12 @@ function memoryStorage(initial = {}) {
   };
 }
 
-function loadModule(storage = memoryStorage()) {
+function loadModule(storage = memoryStorage(), locale = "zh-CN") {
   let captured = null;
   const sandbox = {
     window: {
       __ModuleLoader__: { load(spec) { captured = spec; } },
+      navigator: { language: locale },
       localStorage: storage
     },
     console
@@ -48,6 +49,7 @@ function fakeReact() {
     createElement(type, props) {
       return { type, props: props || {}, children: Array.from(arguments).slice(2) };
     },
+    useState(value) { return [value, () => {}]; },
     useRef(value) { return { current: value }; },
     useEffect(effect) { effect(); }
   };
@@ -55,7 +57,7 @@ function fakeReact() {
 
 test('manifest declares a DSH web bundle with a host row and a built client', () => {
   assert.equal(pkg.name, 'dsh-uiux-reference');
-  assert.equal(pkg.version, '0.3.0');
+  assert.equal(pkg.version, '0.4.0');
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.engines.dsh, '^0.3.0-rc.4');
   assert.deepEqual(pkg.dsh.client, { platform: 'web', immediately: true });
@@ -82,7 +84,7 @@ test('client.js is the built, committed bundle: it embeds the original atlas ver
   assert.ok(source.includes("'__UXR_SITE_HTML__'"), 'src/client.js holds the placeholder template');
   assert.ok(statSync(path.join(root, 'docs/index.html')).size > 400000);
   assert.match(site, /<title>UX｜UI 素材参考集 · Web 交互与视觉设计<\/title>/);
-  assert.match(site, /V0\.2\.0/);
+  assert.match(site, /V0\.4\.0/);
   assert.ok(site.includes('data-preview'), 'the atlas previews must be present');
 });
 
@@ -154,6 +156,8 @@ test('the main page embeds the atlas in an iframe and starts in the host colour 
   assert.equal(darkTree.type, 'div');
   assert.equal(darkTree.props.className, 'uxr-atlas');
   assert.equal(darkFrame.type, 'iframe');
+  assert.ok(site.includes('<link rel="icon"'), 'the standalone site keeps its tab icon');
+  assert.ok(!darkFrame.props.srcDoc.includes('<link rel="icon"'), 'the embedded view avoids a CSP-blocked tab icon');
   assert.equal(darkFrame.props.title, 'UX｜UI 素材参考集');
   assert.ok(darkFrame.props.srcDoc.includes('<html lang="zh-Hans" data-dsh-dark>'));
   assert.ok(darkFrame.props.srcDoc.includes('id="dsh-uiux-dark-theme"'));
@@ -165,7 +169,7 @@ test('the main page embeds the atlas in an iframe and starts in the host colour 
   assert.ok(!lightFrame.props.srcDoc.includes('data-dsh-dark>'));
   assert.ok(lightFrame.props.srcDoc.includes('id="dsh-uiux-dark-theme"'), 'the dark sheet is present but inert in light');
 
-  // The embedded atlas is the original page (plus the one style element).
+  // The frame omits the tab icon and adds a theme sheet. The body stays intact.
   const expectedStart = site.slice(0, site.indexOf('</head>'));
   assert.ok(lightFrame.props.srcDoc.startsWith(expectedStart.slice(0, 200)));
   assert.ok(lightFrame.props.srcDoc.endsWith(site.slice(site.indexOf('</head>'))));
@@ -308,6 +312,7 @@ test('a previously pinned atlas is registered as a sidebar panel on load', () =>
 test('the iframe theme is forwarded in place: html[data-dsh-dark] + colorScheme, same srcDoc', () => {
   const refs = [];
   const react = Object.assign({}, fakeReact(), {
+    useState(value) { return [value, () => {}]; },
     useRef(value) { const ref = { current: value }; refs.push(ref); return ref; }
   });
   const exported = loadModule().factory(() => react);
@@ -345,3 +350,109 @@ test('the iframe theme is forwarded in place: html[data-dsh-dark] + colorScheme,
   assert.equal(root.style.colorScheme, 'dark');
   assert.equal(refs[1].current, iframeProps.srcDoc, 'no theme switch rebuilds the document');
 });
+
+test('the atlas keeps 300 stable IDs with a prompt and an interaction hint in both languages', () => {
+  const corpus = JSON.parse(site.split('const records=')[1].split(';\nconst $=')[0]);
+  const uses = JSON.parse(site.split('const englishTags=')[1].split(';\n')[0]);
+  assert.equal(corpus.length, 300);
+  assert.equal(new Set(corpus.map(r => r.id)).size, 300);
+  assert.equal(new Set(corpus.map(r => r.promptEn)).size, 300);
+  assert.equal(new Set(corpus.map(r => r.g)).size, 10);
+  assert.equal(Object.keys(uses).length, 61);
+  for (const r of corpus) {
+    for (const key of ['name','hint','prompt']) assert.match(r[key], /\p{Script=Han}/u, r.id);
+    for (const key of ['en','hintEn','promptEn']) {
+      assert.match(r[key], /[a-z]/i, r.id);
+      assert.doesNotMatch(r[key], /\p{Script=Han}/u, r.id);
+    }
+    for (const t of r.tags) assert.ok(uses[t], t);
+  }
+  assert.equal(corpus.filter(r => r.fresh).length, 150);
+  assert.equal((site.match(/data-lang="(?:en|zh)"/g) || []).length, 2);
+});
+test('the More menu, pin control and pinned label follow the preferred language', () => {
+  for (const [locale, choice, english] of [['en-US', null, true], ['zh-TW', null, false], ['fr-FR', null, true], ['zh-CN', 'en', true], ['en', 'zh', false]]) {
+    const storage = memoryStorage({ 'dsh-uiux-reference:pinned': '1' });
+    if (choice) storage.setItem('ux-atlas-1-lang', choice);
+    const slots = new Map();
+    loadModule(storage, locale).factory(() => fakeReact()).apply({
+      effect(fn) { fn(); },
+      slots: {
+        inject(name, fn) { return fn(); },
+        register(options, component) {
+          slots.set(options.name, {options, component});
+          return () => slots.delete(options.name);
+        }
+      }
+    });
+    const label = english ? 'UX/UI Reference Atlas' : 'UX｜UI 素材参考集';
+    const [open, pin] = collectButtons(slots.get('sidebar.panellist.actions').component({ entries: [] }));
+    assert.equal(open.props.title, label);
+    assert.equal(pin.props.title, english ? 'Pin to sidebar' : '固定到左侧栏');
+    assert.ok(pin.props['aria-label'].includes(label));
+    assert.equal(slots.get('sidebar.panellist').options.label, label);
+    const frame = slots.get('main').component({useTheme() { return 'light'; }}).children[0];
+    assert.equal(frame.props.title, label);
+    assert.equal(storage.getItem('dsh-uiux-reference:pinned'), '1');
+  }
+});
+test('a language change refreshes the native label without replacing the main slot or losing stored data', () => {
+  const storage = memoryStorage({
+    'dsh-uiux-reference:pinned': '1', 'ux-atlas-1-fav': '["tilt"]', 'ux-atlas-1-quiet': 'true'
+  });
+  const slots = new Map();
+  const disposals = [];
+  loadModule(storage).factory(() => fakeReact()).apply({
+    effect(fn) { fn(); },
+    slots: {
+      inject(name, fn) { return fn(); },
+      register(options, component) {
+        slots.set(options.name, {options, component});
+        return () => { slots.delete(options.name); disposals.push(options.name); };
+      }
+    }
+  });
+  const main = slots.get('main');
+  const iframe = main.component({useTheme() { return 'dark'; }}).children[0];
+  const events = new Map();
+  const contentWindow = {
+    document: {documentElement: {lang: 'zh-Hans'}},
+    addEventListener(name, fn) { events.set(name, fn); }
+  };
+  iframe.props.ref.current = {contentWindow};
+  iframe.props.onLoad();
+  contentWindow.document.documentElement.lang = 'en';
+  events.get('ux-atlas:language')({currentTarget:contentWindow});
+  assert.equal(slots.get('sidebar.panellist').options.label, 'UX/UI Reference Atlas');
+  assert.equal(slots.get('main'), main);
+  assert.deepEqual(disposals, ['sidebar.panellist']);
+  assert.equal(storage.getItem('dsh-uiux-reference:pinned'), '1');
+  assert.equal(storage.getItem('ux-atlas-1-fav'), '["tilt"]');
+  assert.equal(storage.getItem('ux-atlas-1-quiet'), 'true');
+
+  // After a native unpin, switching languages should leave the atlas in More.
+  const more = slots.get('sidebar.panellist.actions');
+  more.component({ entries: [{ id: 'dsh-uiux-reference', pinned: false }] });
+  contentWindow.document.documentElement.lang = 'zh-Hans';
+  events.get('ux-atlas:language')({currentTarget:contentWindow});
+  assert.equal(storage.getItem('dsh-uiux-reference:pinned'), '0');
+  assert.equal(slots.has('sidebar.panellist'), false);
+  assert.equal(collectButtons(more.component({ entries: [] }))[0].props.title, 'UX｜UI 素材参考集');
+  assert.equal(slots.get('main'), main);
+});
+test('English and Chinese documentation link to each other and carry the same installation ID', () => {
+  for (const path of ['README', 'CHANGELOG', 'docs/VERIFICATION']) {
+    const name = path.split('/').at(-1);
+    const zh = read(`${path}.md`), en = read(`${path}.en.md`);
+    assert.ok(zh.slice(0, 300).includes(`(${name}.en.md)`));
+    assert.ok(en.slice(0, 300).includes(`(${name}.md)`));
+    for (const doc of [zh,en]) {
+      assert.ok(doc.includes(pkg.version));
+      if (path === 'README') {
+        assert.ok(doc.includes('github:Sara-Chen111/dsh-uiux-reference'));
+        assert.ok(doc.includes(pkg.homepage));
+      }
+    }
+  }
+});
+
