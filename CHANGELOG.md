@@ -34,4 +34,4 @@
 - 本机 DSH Desktop 0.3.0-rc.4 安装成功：`application: applied`、`warnings: []`；`cordis_inspect` 确认 `sidebar.panellist.actions` 中 `dsh-uiux-reference-more` active、`main` 中 `dsh-uiux-reference` active。
 - 改码后按官方指引 `set_plugin enabled:true` 重新应用（`application: applied`）；默认状态下 `sidebar.panellist` 无本插件条目。
 - 浅色 / 深色截图由 Chrome headless 渲染真实页面得到（`docs/screenshots/`）。
-- 验证边界：对 DeepSeek Harness 窗口的 Computer Use 授权请求超时（`APP_ACCESS_TIMED_OUT`），未能实机点击入口并截下 DSH 内画面；详见 `docs/VERIFICATION.md`。
+- 验证边界：自动验证受环境限制（Computer Use 授权超时 `APP_ACCESS_TIMED_OUT`、Web GUI 401），未能在自动化里点击 DSH 窗口；**2026-12-18 Sara 已在真实 DSH 窗口人工验收通过**（入口打开、深浅切换、固定/取消固定，反馈无问题）。详见 `docs/VERIFICATION.md`。

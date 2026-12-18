@@ -77,20 +77,22 @@ application: applied, enabled: true, changed: false, warnings: []
 - 自检：单元测试模拟了开菜单→点图钉→注册→localStorage→隐藏自绘行的链路；另用本地静态页（`src/plugin.css` + 同样的行 markup）在 Chrome headless 截图，确认图钉在行右侧不压字（内部自查，非运行中 DSH 截图）。`cordis_inspect` 确认重载后 `sidebar.panellist.actions` 里的 `dsh-uiux-reference-more`（order -10）仍 active、`main` 里 `dsh-uiux-reference` active。
 - 同期修的评审建议：macOS 顶带避让（`html[data-platform='darwin'] .uxr-atlas { padding-top: var(--dsh-frame-top-clearance, 0px) }`，对应 AppFrame 的 48px caption 区）；iframe 底色从 `#f8f9fb` 改成 `var(--dsw-alias-bg-base)`（防深色首帧闪白）；`inject` 加 `theme`，`useTheme` 无条件调用；README 验证/token 措辞修正。
 
-## 未完成的验证（验证边界）
+## 验证边界与人工验收
 
-**没能实机在 DSH 窗口里点击入口。** 过程：
+**人工验收（2026-12-18）**：Sara 在真实 DeepSeek Harness 窗口里实际验过「更多 → UX｜UI 素材参考集」整页打开、深浅切换与「固定到左侧栏 / 取消固定」，反馈「没什么问题」。
+
+以下是自动验证阶段受限的记录（当时没能由自动化实机点击 DSH 窗口），保留作为背景：
 
 1. 调 `cua.getCapabilities()`：`accessibility: false`、`screenRecording: false`、`systemInput: false`、`appLevelAccessibility: true`、`sessionLocked: false`（即只能走 app 级 API，可用但需用户批准）。
 2. `cua.getApp('com.deepseek.dsh')` 触发「访问 DeepSeek Harness」授权请求，120 秒后超时；重试返回 `APP_ACCESS_TIMED_OUT ... The request was not granted. Do not retry ...`。按规则不再重试，也不再尝试其它方式绕过。
 3. 尝试另开浏览器访问 `http://127.0.0.1:58005`：HTTP 401「Connect to this Host」。该 Web GUI 的 launch token 只存在内存（`PROCESS_LAUNCH_TOKENS` WeakMap），Desktop 走会话凭证，均无法获取。未再继续找 token / cookie。
 
-因此以下项目**只有代码 / 插槽注册层面的证据**：
+当时以下项目**只有代码 / 插槽注册层面的证据**（现已由上面的 2026-12-18 人工验收补上）：
 
 - 从「更多」菜单点击 → 关闭菜单 → `layout.selectPanel('dsh-uiux-reference')` → Host 渲染 `AtlasPage` → iframe 显示原站 → 切换深浅 → 回对话。这条链路尚未在真实 DSH 窗口里走过一次。
 - 「更多」行右侧图钉 → 侧栏出现「UX｜UI 素材参考集」→ 悬停取消固定 → 回到「更多」；以及刷新后固定状态恢复 —— 同样只在单元测试/代码层验证，未在真实窗口点击。
 
-建议的验收（约 1 分钟）：
+当时的建议验收步骤（约 1 分钟，供复查）：
 
 1. 打开 DSH → 左下角「更多」→ 应看到首行「UX｜UI 素材参考集」。
 2. 点击行主体 → 主区应整页显示参考集；点一张卡片的放大、收藏、搜索、筛选。

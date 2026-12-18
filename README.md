@@ -127,7 +127,8 @@ dsh-uiux-reference/
 - `node --test test/*.test.mjs`：11 项通过（manifest、内嵌一致性、模块加载、slot 注册、入口点击、固定到左侧栏 + 本地记忆、已固定条目的启动注册、深浅初始渲染、iframe 主题切换、深色只碰 chrome、图标）。
 - 已在本机 DSH **0.3.0-rc.4** 安装：`plugin_manager install_bundle` → `application: applied`，`warnings: []`；`cordis_inspect` 显示 `sidebar.panellist.actions` 里有 `dsh-uiux-reference-more`（order -10），`main` 里有 `dsh-uiux-reference` 且 active。
 - 截图由 Chrome headless 渲染真实页面得到：浅色直接打开 `docs/index.html`；深色在同一页面注入 `src/dark.css` 并加 `data-dsh-dark`。
-- **未完成的验证**：本轮对 DeepSeek Harness 窗口的 Computer Use 授权请求超时（`APP_ACCESS_TIMED_OUT`），故没能实机点击「更多 → UX｜UI 素材参考集」「固定到左侧栏」并截下 DSH 内的画面；Web GUI 也需要登录凭证而无法从新客户端打开。改码后用 `set_plugin` 重新应用（`applied`），按 DSH 文档改动的 `client.js` 会经 Client HMR 到已开页面，但这一环没法实机确认；刷新页面后一定加载新 bundle。详细记录与建议的验收步骤见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
+- **人工验收（2026-12-18）**：Sara 在真实 DSH 窗口里验过「更多 → UX｜UI 素材参考集」整页打开、深浅切换和「固定到左侧栏 / 取消固定」，反馈没问题。
+- **自动验证的限制**：本轮对 DeepSeek Harness 窗口的 Computer Use 授权请求超时（`APP_ACCESS_TIMED_OUT`），Web GUI 也需要登录凭证（401），自动化没能自己点击窗口；改码后用 `set_plugin` 重新应用（`applied`）。详细过程与当时的验收步骤见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
 
 ## English summary
 
