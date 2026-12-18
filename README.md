@@ -47,13 +47,13 @@
 github:Sara-Chen111/dsh-uiux-reference
 ```
 
-使用命令行时运行以下命令。
+**DSH Web 命令行**　使用 `web` 配置时，运行下面的命令，再用 `dsh web` 重启该配置。`--profile web` 需放在 `add` 前，详见 [DSH 命令行说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/cli/reference/README.md#plugin-management)。桌面客户端请用上方「插件 → 添加插件」。
 
 ```bash
-dsh plugin add github:Sara-Chen111/dsh-uiux-reference
+dsh plugin --profile web add github:Sara-Chen111/dsh-uiux-reference
 ```
 
-也可以克隆后在插件页面选择本地目录安装，或用 `plugin_manager` 的 `install_bundle` 指向仓库目录。
+**本地安装**　克隆后在「添加插件」里填入本地仓库路径，也可以用 `plugin_manager` 的 `install_bundle` 指向该目录。
 
 ```bash
 git clone https://github.com/Sara-Chen111/dsh-uiux-reference.git
@@ -86,7 +86,7 @@ node build.mjs
 node --test test/*.test.mjs
 ```
 
-v0.4.0 的 15 项自动化测试涵盖插件入口、固定、主题、素材与文档。另在 Chrome 中验证了两个语言版本的搜索和复制，以及模拟宿主中的插件切换。真实 DSH 窗口的人工验收记录对应 v0.3.0。详见[验证记录](docs/VERIFICATION.md)和[更新日志](CHANGELOG.md)。
+v0.4.0 的 15 项自动化测试涵盖插件入口、固定、主题、素材与文档。已在隔离的 DSH Web 配置中从 GitHub 安装 v0.4.0，实测中英文、固定、主题、收藏与复制。桌面客户端的人工验收记录对应 v0.3.0。详见[验证记录](docs/VERIFICATION.md)和[更新日志](CHANGELOG.md)。
 
 ## 许可
 

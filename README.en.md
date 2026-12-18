@@ -47,13 +47,13 @@ The plugin requires DeepSeek Harness `^0.3.0-rc.4`. You'll need an internet conn
 github:Sara-Chen111/dsh-uiux-reference
 ```
 
-To install from the command line, run the following command.
+**DSH Web CLI**　If you use the `web` profile, run this command and restart that profile with `dsh web`. Place `--profile web` before `add`. The [DSH CLI guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/cli/reference/README.md#plugin-management) explains how profiles work. For the desktop app, use **Plugins → Add plugin** above.
 
 ```bash
-dsh plugin add github:Sara-Chen111/dsh-uiux-reference
+dsh plugin --profile web add github:Sara-Chen111/dsh-uiux-reference
 ```
 
-You can also clone the repository and select its directory on the Plugins page, or point the `install_bundle` action in `plugin_manager` to the repository directory.
+**Local installation**　Clone the repository and enter its local directory in **Add plugin**, or point the `install_bundle` action in `plugin_manager` to that directory.
 
 ```bash
 git clone https://github.com/Sara-Chen111/dsh-uiux-reference.git
@@ -86,7 +86,7 @@ node build.mjs
 node --test test/*.test.mjs
 ```
 
-The 15 automated tests for v0.4.0 cover entry points, pinning, themes, content and documentation. Chrome checks also exercise search and copying in both languages and language changes in a simulated plugin host. Manual checks in a running DSH window apply to v0.3.0. See the [verification notes](docs/VERIFICATION.en.md) and [changelog](CHANGELOG.en.md).
+The 15 automated tests for v0.4.0 cover entry points, pinning, themes, content and documentation. We installed v0.4.0 from GitHub in an isolated DSH Web profile and tested both languages, pinning, theme changes, favorites and copying. The separate desktop window check applies to v0.3.0. See the [verification notes](docs/VERIFICATION.en.md) and [changelog](CHANGELOG.en.md).
 
 ## License
 

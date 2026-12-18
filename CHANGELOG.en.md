@@ -21,7 +21,7 @@ The [web app](https://sara-chen111.github.io/dsh-uiux-reference/) and DeepSeek H
 ### Verification
 
 - All 15 automated tests passed. Chrome checked the copied text for all 600 language and reference combinations. Other checks covered desktop and touch interactions, existing favorites, light and dark themes, blocked storage and manual copying.
-- The plugin was tested with the production bundle in a simulated host. Manual testing in a running DSH desktop window applies to v0.3.0. See the [verification notes](docs/VERIFICATION.en.md).
+- Tested the production bundle in a simulated host, then installed it from GitHub in an isolated DSH Web 0.3.0-rc.4 profile. Confirmed both languages, themes, pinning and persistence after reload. Updated the screenshots and clarified the CLI command with `--profile web`. Manual testing in the desktop app applies to v0.3.0. See the [verification notes](docs/VERIFICATION.en.md).
 
 ## v0.3.0 · 2026-12-18
 

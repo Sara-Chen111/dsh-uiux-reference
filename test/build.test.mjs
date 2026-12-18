@@ -449,7 +449,7 @@ test('English and Chinese documentation link to each other and carry the same in
     for (const doc of [zh,en]) {
       assert.ok(doc.includes(pkg.version));
       if (path === 'README') {
-        assert.ok(doc.includes('github:Sara-Chen111/dsh-uiux-reference'));
+        assert.ok(doc.includes('dsh plugin --profile web add github:Sara-Chen111/dsh-uiux-reference'));
         assert.ok(doc.includes(pkg.homepage));
       }
     }
