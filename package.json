@@ -1,0 +1,57 @@
+{
+  "name": "dsh-uiux-reference",
+  "version": "0.3.0",
+  "description": "Open the UX｜UI 素材参考集 inside DeepSeek Harness: a row in the sidebar's More menu and the full reference atlas in the main panel, with a dark look that follows the host theme.",
+  "license": "MIT",
+  "author": "Sara Chen",
+  "homepage": "https://sara-chen111.github.io/dsh-uiux-reference/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sara-Chen111/dsh-uiux-reference.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Sara-Chen111/dsh-uiux-reference/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "ui-ux",
+    "design-reference",
+    "gallery",
+    "cordis"
+  ],
+  "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

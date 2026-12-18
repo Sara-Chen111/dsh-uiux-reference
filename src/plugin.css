@@ -1,0 +1,92 @@
+/* dsh-uiux-reference — the chrome this plugin adds outside its own panel. */
+
+/* One row in the sidebar's "More" menu. Markup and metrics mirror the host's
+   own menu rows so the item sits in the list without looking foreign. */
+.uxr-more {
+  display: flex;
+  flex-direction: column;
+}
+
+.uxr-more-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--dsh-menu-row-height, 34px);
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--dsw-radius-md, 8px);
+  background: transparent;
+  cursor: pointer;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+}
+
+.uxr-more-item:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.uxr-more-item:focus-visible {
+  background: var(--dsw-alias-interactive-bg-hover);
+  outline: none;
+}
+
+.uxr-more-icon {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  color: #3052ec;
+}
+
+.uxr-more-icon svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+body[data-ds-dark-theme] .uxr-more-icon {
+  color: #8ea6ff;
+}
+
+.uxr-more-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uxr-more-sep {
+  height: 0.5px;
+  margin: 3px 8px;
+  background: var(--dsw-alias-border-l2);
+}
+
+/* The atlas page fills the main panel. The panel is already a flex column, so
+   the page only has to claim the remaining space and let the iframe scroll. */
+.uxr-atlas {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dsw-alias-bg-base);
+}
+
+.uxr-atlas-frame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: #f8f9fb;
+}

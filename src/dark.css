@@ -1,0 +1,238 @@
+/* dsh-uiux-reference — the dark look for the embedded atlas.
+ *
+ * The rules are inert until the host puts data-dsh-dark on the iframe
+ * document's <html>. Dark keeps the atlas's own layout, type and artwork;
+ * it only re-colours the page chrome. `.scene` previews are left untouched:
+ * they are the reference works themselves. */
+
+html[data-dsh-dark] {
+  color-scheme: dark;
+  --ink: #f1f3f5;
+  --sub: #a6acb6;
+  --blue: #8aa4ff;
+  --bg: #151517;
+  --line: rgba(255, 255, 255, 0.1);
+  --uxr-surface: #1d1d20;
+  --uxr-surface-2: #242428;
+  --uxr-surface-3: #2c2c31;
+  --uxr-hover: rgba(255, 255, 255, 0.07);
+}
+
+html[data-dsh-dark] ::selection {
+  background: #2e458c;
+  color: #eef2ff;
+}
+
+html[data-dsh-dark] header {
+  background: var(--uxr-surface);
+}
+
+html[data-dsh-dark] .search {
+  background: var(--uxr-surface-2);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-dsh-dark] .search:focus-within {
+  background: #26262b;
+  border-color: #5d78d9;
+  box-shadow: 0 0 0 3px rgba(120, 145, 255, 0.18);
+}
+
+html[data-dsh-dark] .search kbd {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: var(--uxr-surface-3);
+  color: #c3c8d0;
+}
+
+html[data-dsh-dark] .search input::placeholder {
+  color: #858b96;
+}
+
+html[data-dsh-dark] .soft:hover,
+html[data-dsh-dark] .iconBtn:hover,
+html[data-dsh-dark] .soft[aria-pressed="true"],
+html[data-dsh-dark] .iconBtn[aria-pressed="true"] {
+  background: rgba(102, 129, 255, 0.18);
+}
+
+html[data-dsh-dark] .soft.framed,
+html[data-dsh-dark] .iconBtn.framed,
+html[data-dsh-dark] .select {
+  background: var(--uxr-surface-2);
+}
+
+html[data-dsh-dark] .soft.framed:hover,
+html[data-dsh-dark] .iconBtn.framed:hover,
+html[data-dsh-dark] .select:hover {
+  border-color: #5d78d9;
+  color: var(--blue);
+}
+
+html[data-dsh-dark] #fresh {
+  color: #a9b9ff;
+  background: rgba(80, 108, 240, 0.16);
+  border-color: rgba(120, 145, 255, 0.3);
+}
+
+html[data-dsh-dark] #fresh[aria-pressed="true"] {
+  color: #ffffff;
+  background: #3654dd;
+  border-color: #3654dd;
+}
+
+html[data-dsh-dark] #fresh:hover {
+  box-shadow: 0 0 0 3px rgba(120, 145, 255, 0.16);
+}
+
+html[data-dsh-dark] .asideTitle {
+  color: #8d94a0;
+}
+
+html[data-dsh-dark] .asideTitle span {
+  color: #7c838e;
+}
+
+html[data-dsh-dark] .side svg {
+  color: #9aa0aa;
+}
+
+html[data-dsh-dark] .side i {
+  color: #8a909a;
+}
+
+html[data-dsh-dark] .side:hover {
+  background: var(--uxr-hover);
+}
+
+html[data-dsh-dark] .side[aria-pressed="true"] {
+  background: rgba(90, 120, 255, 0.22);
+  color: #a9b9ff;
+}
+
+html[data-dsh-dark] .side[aria-pressed="true"] svg,
+html[data-dsh-dark] .side[aria-pressed="true"] i {
+  color: inherit;
+}
+
+html[data-dsh-dark] #less i {
+  background: #42464e;
+}
+
+html[data-dsh-dark] #less i:after {
+  background: #f1f2f5;
+}
+
+html[data-dsh-dark] #less[aria-pressed="true"] i {
+  background: var(--blue);
+}
+
+html[data-dsh-dark] h1 small {
+  color: #939aa5;
+}
+
+html[data-dsh-dark] .entry {
+  background: var(--uxr-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+html[data-dsh-dark] .previewTools button {
+  background: rgba(25, 26, 30, 0.82);
+  color: #e6e8ec;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+html[data-dsh-dark] .previewTools button:hover {
+  background: #2c2c31;
+  color: var(--blue);
+}
+
+html[data-dsh-dark] .eng {
+  color: #8f96a1;
+}
+
+html[data-dsh-dark] .save {
+  color: #a3a9b3;
+}
+
+html[data-dsh-dark] .tags button,
+html[data-dsh-dark] .tags span {
+  background: rgba(255, 255, 255, 0.07);
+  color: #bcc2ca;
+}
+
+html[data-dsh-dark] .tags button:first-child {
+  background: rgba(90, 120, 255, 0.2);
+  color: #aebeff;
+}
+
+html[data-dsh-dark] .tags button:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+html[data-dsh-dark] .description {
+  color: #c9ced5;
+}
+
+html[data-dsh-dark] .cta {
+  background: #e8e9ed;
+  color: #16181c;
+}
+
+html[data-dsh-dark] .cta:hover {
+  background: var(--blue);
+  color: #10131c;
+}
+
+html[data-dsh-dark] .cta.done {
+  background: #1f7a58;
+  color: #f3fff9;
+}
+
+html[data-dsh-dark] #up {
+  background: #3b3e46;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+html[data-dsh-dark] footer {
+  color: #8a909a;
+}
+
+html[data-dsh-dark] dialog {
+  background: var(--uxr-surface);
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.5);
+}
+
+html[data-dsh-dark] dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+html[data-dsh-dark] .bar {
+  background: var(--uxr-surface);
+}
+
+html[data-dsh-dark] #toast {
+  background: #3a3d45;
+  color: #f4f5f7;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+
+html[data-dsh-dark] .note {
+  color: #9aa1ab;
+}
+
+html[data-dsh-dark] #empty {
+  background: var(--uxr-surface);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-dsh-dark] textarea {
+  background: var(--uxr-surface-2);
+  color: var(--ink);
+}
+
+@media (max-width: 1000px) {
+  html[data-dsh-dark] .side:not([aria-pressed="true"]) {
+    background: var(--uxr-surface);
+  }
+}

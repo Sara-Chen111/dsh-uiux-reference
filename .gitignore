@@ -1,0 +1,5 @@
+# exFAT AppleDouble shadow files
+._*
+.DS_Store
+node_modules/
+*.log

@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the client bundle
+        run: node build.mjs
+      - name: The committed client.js must match the source
+        run: git diff --exit-code -- client.js
+      - name: Run contract tests
+        run: node --test test/*.test.mjs
