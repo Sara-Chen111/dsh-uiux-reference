@@ -7,13 +7,21 @@
   flex-direction: column;
 }
 
+.uxr-more-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
 .uxr-more-item {
   display: flex;
   align-items: center;
+  flex: 1 1 auto;
   gap: 6px;
   width: 100%;
+  min-width: 0;
   min-height: var(--dsh-menu-row-height, 34px);
-  padding: 6px 8px;
+  padding: 6px 34px 6px 8px;
   border: none;
   border-radius: var(--dsw-radius-md, 8px);
   background: transparent;
@@ -62,15 +70,68 @@ body[data-ds-dark-theme] .uxr-more-icon {
   white-space: nowrap;
 }
 
+/* "Pin to left sidebar", mirroring the host's own pin affordance. */
+.uxr-more-pin {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.uxr-more-pin svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.uxr-more-pin:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.uxr-more-pin:focus-visible {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+  outline: none;
+}
+
 .uxr-more-sep {
   height: 0.5px;
   margin: 3px 8px;
   background: var(--dsw-alias-border-l2);
 }
 
+/* The brand mark while the atlas is pinned into the sidebar panel list. */
+.uxr-panel-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #3052ec;
+}
+
+.uxr-panel-icon svg {
+  display: block;
+}
+
+body[data-ds-dark-theme] .uxr-panel-icon {
+  color: #8ea6ff;
+}
+
 /* The atlas page fills the main panel. The panel is already a flex column, so
    the page only has to claim the remaining space and let the iframe scroll. */
 .uxr-atlas {
+  box-sizing: border-box;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -81,6 +142,13 @@ body[data-ds-dark-theme] .uxr-more-icon {
   background: var(--dsw-alias-bg-base);
 }
 
+/* macOS reserves a 48px top strip for the window controls and the sidebar
+   toggle; entry pages clear it so the atlas header never sits under them.
+   (The host already clears the caption on Windows and in the drawer.) */
+html[data-platform='darwin'] .uxr-atlas {
+  padding-top: var(--dsh-frame-top-clearance, 0px);
+}
+
 .uxr-atlas-frame {
   display: block;
   flex: 1 1 auto;
@@ -88,5 +156,5 @@ body[data-ds-dark-theme] .uxr-more-icon {
   height: 100%;
   min-height: 0;
   border: 0;
-  background: #f8f9fb;
+  background: var(--dsw-alias-bg-base);
 }

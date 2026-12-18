@@ -14,14 +14,33 @@ const site = read('docs/index.html');
 const source = read('src/client.js');
 const darkCss = read('src/dark.css');
 
-function loadModule() {
+function memoryStorage(initial = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    getItem(key) { return data.has(key) ? data.get(key) : null; },
+    setItem(key, value) { data.set(key, String(value)); },
+    removeItem(key) { data.delete(key); }
+  };
+}
+
+function loadModule(storage = memoryStorage()) {
   let captured = null;
   const sandbox = {
-    window: { __ModuleLoader__: { load(spec) { captured = spec; } } },
+    window: {
+      __ModuleLoader__: { load(spec) { captured = spec; } },
+      localStorage: storage
+    },
     console
   };
   vm.runInNewContext(bundle, sandbox, { filename: 'client.js' });
   return captured;
+}
+
+function collectButtons(node, out = []) {
+  if (!node || typeof node !== 'object') return out;
+  if (node.type === 'button') out.push(node);
+  for (const child of node.children || []) collectButtons(child, out);
+  return out;
 }
 
 function fakeReact() {
@@ -30,7 +49,7 @@ function fakeReact() {
       return { type, props: props || {}, children: Array.from(arguments).slice(2) };
     },
     useRef(value) { return { current: value }; },
-    useEffect() {}
+    useEffect(effect) { effect(); }
   };
 }
 
@@ -79,11 +98,11 @@ test('the module loads through __ModuleLoader__ and returns inject + apply', () 
     return fakeReact();
   });
   assert.deepEqual(required, ['react']);
-  assert.deepEqual(Array.from(exported.inject), ['slots']);
+  assert.deepEqual(Array.from(exported.inject), ['slots', 'theme']);
   assert.equal(typeof exported.apply, 'function');
 });
 
-test('apply registers one More-menu row and one main-panel page; no sidebar.panellist entry', () => {
+test('apply registers one More-menu row and one main-panel page; no sidebar.panellist entry by default', () => {
   const exported = loadModule().factory(() => fakeReact());
   const injectedSlots = [];
   const registrations = [];
@@ -98,7 +117,7 @@ test('apply registers one More-menu row and one main-panel page; no sidebar.pane
 
   exported.apply(ctx);
 
-  assert.deepEqual(injectedSlots.sort(), ['main', 'sidebar.panellist.actions']);
+  assert.deepEqual(injectedSlots.sort(), ['main', 'sidebar.panellist', 'sidebar.panellist.actions']);
   const main = registrations.find((r) => r.options.name === 'main');
   const more = registrations.find((r) => r.options.name === 'sidebar.panellist.actions');
   assert.ok(main && more);
@@ -193,18 +212,97 @@ test('the More row dismisses the menu and opens the main panel through layout.se
   exported.apply(ctx);
 
   const injected = moreRegistration.options.inject();
-  assert.deepEqual(Object.keys(injected), ['openAtlas']);
+  assert.deepEqual(Object.keys(injected).sort(), ['openAtlas', 'pinToSidebar']);
   const tree = moreRegistration.component({
     onDismiss() { order.push(['dismiss']); },
-    openAtlas: injected.openAtlas
+    openAtlas: injected.openAtlas,
+    entries: []
   });
-  const button = tree.children.find((child) => child && child.type === 'button');
+  const buttons = collectButtons(tree);
+  const button = buttons.find((child) => child.props.className.includes('uxr-more-item'));
   assert.ok(button, 'the More row renders a button');
   assert.equal(button.props.type, 'button');
   assert.equal(button.props.role, 'menuitem');
   assert.ok(button.props.className.includes('uxr-more-item'));
   button.props.onClick();
   assert.deepEqual(order, [['dismiss'], ['selectPanel', 'dsh-uiux-reference']]);
+});
+
+test('the More row can pin the atlas to the left sidebar; the pin is remembered', () => {
+  const storage = memoryStorage();
+  const exported = loadModule(storage).factory(() => fakeReact());
+  const registrations = [];
+  const order = [];
+  const ctx = {
+    effect(fn) { fn(); },
+    slots: {
+      inject(name, fn) { return fn(); },
+      register(options, component) {
+        registrations.push({ options, component });
+        return function () { order.push(['dispose', options.name]); };
+      }
+    },
+    get(name) { return name === 'layout' ? { selectPanel(id) { order.push(['selectPanel', id]); } } : undefined; }
+  };
+  exported.apply(ctx);
+  assert.equal(registrations.filter((r) => r.options.name === 'sidebar.panellist').length, 0, 'everything starts in More');
+  assert.equal(storage.getItem('dsh-uiux-reference:pinned'), null);
+
+  const more = registrations.find((r) => r.options.name === 'sidebar.panellist.actions');
+  const injected = more.options.inject();
+  const render = (entries) => more.component({
+    entries,
+    onDismiss() { order.push(['dismiss']); },
+    onPinnedChange(id, pinned) { order.push(['pin', id, pinned]); },
+    openAtlas: injected.openAtlas,
+    pinToSidebar: injected.pinToSidebar
+  });
+
+  const tree = render([]);
+  const buttons = collectButtons(tree);
+  const pinButton = buttons.find((child) => child.props.className.includes('uxr-more-pin'));
+  assert.ok(pinButton, 'the More row renders a pin button');
+  assert.equal(pinButton.props.role, 'menuitem');
+  assert.equal(pinButton.props.title, '固定到左侧栏');
+  assert.match(pinButton.props['aria-label'], /固定到左侧栏/);
+  assert.equal(pinButton.props.type, 'button');
+
+  pinButton.props.onClick({ stopPropagation() {} });
+  assert.deepEqual(order, [['pin', 'dsh-uiux-reference', true], ['dismiss']]);
+  assert.equal(storage.getItem('dsh-uiux-reference:pinned'), '1');
+  const entry = registrations.find((r) => r.options.name === 'sidebar.panellist');
+  assert.ok(entry, 'a native sidebar panel is registered when pinned');
+  assert.equal(entry.options.id, 'dsh-uiux-reference');
+  assert.equal(entry.options.order, 25);
+  assert.equal(entry.options.label, 'UX｜UI 素材参考集');
+  assert.equal(typeof entry.component, 'function');
+
+  // Once the host lists our panel (pinned or unpinned), its own rows take over.
+  assert.equal(render([{ id: 'dsh-uiux-reference', label: 'UX｜UI 素材参考集', pinned: true, active: false }]), null);
+  assert.equal(storage.getItem('dsh-uiux-reference:pinned'), '1');
+  assert.equal(render([{ id: 'dsh-uiux-reference', label: 'UX｜UI 素材参考集', pinned: false, active: false }]), null);
+  assert.equal(storage.getItem('dsh-uiux-reference:pinned'), '0', 'a native unpin is remembered for the next launch');
+});
+
+test('a previously pinned atlas is registered as a sidebar panel on load', () => {
+  const storage = memoryStorage({ 'dsh-uiux-reference:pinned': '1' });
+  const exported = loadModule(storage).factory(() => fakeReact());
+  const registrations = [];
+  exported.apply({
+    effect(fn) { fn(); },
+    slots: {
+      inject(name, fn) { return fn(); },
+      register(options, component) { registrations.push({ options, component }); return function () {}; }
+    },
+    get() { return undefined; }
+  });
+  const entry = registrations.find((r) => r.options.name === 'sidebar.panellist');
+  assert.ok(entry, 'pinned preference brings the panel back into the sidebar list');
+  assert.equal(entry.options.id, 'dsh-uiux-reference');
+  assert.equal(typeof entry.component, 'function');
+  const tree = entry.component({ size: 16, active: true });
+  assert.equal(tree.type, 'span');
+  assert.ok(tree.props.className.includes('uxr-panel-icon'));
 });
 
 test('the iframe theme is forwarded in place: html[data-dsh-dark] + colorScheme, same srcDoc', () => {

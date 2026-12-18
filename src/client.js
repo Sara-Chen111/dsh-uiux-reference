@@ -2,9 +2,11 @@
  * dsh-uiux-reference — client half.
  *
  * One row in the sidebar's "More" menu opens the original UX｜UI 素材参考集
- * in the main panel. The atlas is the original single-file page, embedded
- * verbatim (srcdoc); the only addition is a dark stylesheet that goes live
- * while the host is in a dark colour scheme.
+ * in the main panel. The row also offers "pin to left sidebar": the atlas
+ * then joins the sidebar's own panel list (and can be unpinned there with
+ * the sidebar's native pin button). The atlas is the original single-file
+ * page, embedded verbatim (srcdoc); the only addition is a dark stylesheet
+ * that goes live while the host is in a dark colour scheme.
  *
  * build.mjs replaces the three string placeholders below with real string
  * literals: the atlas HTML, the dark stylesheet, and the plugin stylesheet.
@@ -20,6 +22,8 @@ window.__ModuleLoader__.load({
 
     const PANEL_ID = 'dsh-uiux-reference';
     const ENTRY_LABEL = 'UX｜UI 素材参考集';
+    const PIN_STORAGE_KEY = 'dsh-uiux-reference:pinned';
+    const PIN_LABEL = '固定到左侧栏';
 
     const SITE_HTML = '__UXR_SITE_HTML__';
     const DARK_CSS = '__UXR_DARK_CSS__';
@@ -28,6 +32,29 @@ window.__ModuleLoader__.load({
     const HTML_OPEN_LIGHT = '<html lang="zh-Hans">';
     const HTML_OPEN_DARK = '<html lang="zh-Hans" data-dsh-dark>';
     const HEAD_CLOSE = '</head>';
+
+    /** Whether the user chose to keep the atlas pinned in the sidebar. */
+    function readPinned() {
+      try {
+        return typeof window !== 'undefined' && window.localStorage
+          ? window.localStorage.getItem(PIN_STORAGE_KEY) === '1'
+          : false;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    /** Remember the pin choice so it survives a reload (the host's own pin
+     *  state is in memory only). */
+    function writePinned(pinned) {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(PIN_STORAGE_KEY, pinned ? '1' : '0');
+        }
+      } catch (error) {
+        /* storage may be unavailable; the choice still applies this session */
+      }
+    }
 
     /** The atlas as the iframe sees it: original page + (inert) dark sheet. */
     function buildSiteDoc(dark) {
@@ -73,35 +100,119 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /** The host's own pin-outline mark, redrawn at the menu row's size. */
+    function PinGlyph(props) {
+      const size = props && props.size ? props.size : 14;
+      return h('svg', {
+        width: size,
+        height: size,
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        strokeWidth: 1.25,
+        'aria-hidden': 'true',
+        focusable: 'false'
+      },
+        h('path', {
+          d: 'M9.96976 1.70572L13.1554 3.93629L10.9019 8.12317L11.5158 11.605L10.7192 12.7427L2.52767 7.00693L3.3243 5.86922L6.80612 5.25528L9.96976 1.70572Z',
+          stroke: 'currentColor',
+          strokeLinejoin: 'round',
+          vectorEffect: 'non-scaling-stroke'
+        }),
+        h('path', {
+          d: 'M6.05285 9.47511C6.27284 9.16094 6.70586 9.08458 7.02003 9.30457C7.3342 9.52455 7.41055 9.95757 7.19057 10.2717L3.98587 14.4708L3.21223 13.9291L6.05285 9.47511Z',
+          fill: 'currentColor'
+        })
+      );
+    }
+
+    /** The icon the sidebar renders for a `sidebar.panellist` entry. */
+    function SidebarEntryIcon(props) {
+      const size = props && props.size ? props.size : 16;
+      return h('span', { className: 'uxr-panel-icon', 'aria-hidden': 'true' },
+        h(FlowerGlyph, { size: size })
+      );
+    }
+
     /**
-     * One row in the sidebar's "More" menu. This is deliberately a plain
-     * menu item (role=menuitem) rather than a sidebar.panellist entry, so the
-     * atlas never shows up in the pinned sidebar list: it lives in "More".
+     * One row in the sidebar's "More" menu, plus its pin button. While the
+     * panel is not registered in `sidebar.panellist` this row is the only
+     * entry point; once registered, the sidebar's own panel list (pinned) or
+     * the host's entry-customization row (unpinned) takes over, so this row
+     * steps aside.
      */
     function MoreMenuRow(props) {
       const onDismiss = props && props.onDismiss;
       const openAtlas = props && props.openAtlas;
+      const pinToSidebar = props && props.pinToSidebar;
+      const onPinnedChange = props && props.onPinnedChange;
+      const entries = props && Array.isArray(props.entries) ? props.entries : [];
+      let mine = null;
+      for (let i = 0; i < entries.length; i += 1) {
+        if (entries[i] && entries[i].id === PANEL_ID) {
+          mine = entries[i];
+          break;
+        }
+      }
+      const minePinned = mine ? mine.pinned !== false : null;
+
+      // The host's pin state only lives in memory; remember the sidebar's
+      // native pin / unpin choices for the next launch.
+      useEffect(function () {
+        if (minePinned !== null) writePinned(minePinned);
+      }, [minePinned]);
+
+      if (mine) return null;
+
+      function onPinClick(event) {
+        if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+        try {
+          if (typeof onPinnedChange === 'function') onPinnedChange(PANEL_ID, true);
+        } catch (error) {
+          console.error('[dsh-uiux-reference] could not update the sidebar pin state', error);
+        }
+        try {
+          if (typeof pinToSidebar === 'function') pinToSidebar();
+        } catch (error) {
+          console.error('[dsh-uiux-reference] could not pin the atlas to the sidebar', error);
+        }
+        try {
+          if (typeof onDismiss === 'function') onDismiss();
+        } catch (error) {
+          /* the menu may already be closing */
+        }
+      }
+
       return h('div', { className: 'uxr-more' },
-        h('button', {
-          type: 'button',
-          role: 'menuitem',
-          className: 'uxr-more-item',
-          title: ENTRY_LABEL,
-          onClick: function () {
-            try {
-              if (typeof onDismiss === 'function') onDismiss();
-            } catch (error) {
-              /* the menu may already be closing */
+        h('div', { className: 'uxr-more-row' },
+          h('button', {
+            type: 'button',
+            role: 'menuitem',
+            className: 'uxr-more-item',
+            title: ENTRY_LABEL,
+            onClick: function () {
+              try {
+                if (typeof onDismiss === 'function') onDismiss();
+              } catch (error) {
+                /* the menu may already be closing */
+              }
+              try {
+                if (typeof openAtlas === 'function') openAtlas();
+              } catch (error) {
+                console.error('[dsh-uiux-reference] could not open the atlas panel', error);
+              }
             }
-            try {
-              if (typeof openAtlas === 'function') openAtlas();
-            } catch (error) {
-              console.error('[dsh-uiux-reference] could not open the atlas panel', error);
-            }
-          }
-        },
-          h('span', { className: 'uxr-more-icon' }, h(FlowerGlyph, { size: 14 })),
-          h('span', { className: 'uxr-more-label' }, ENTRY_LABEL)
+          },
+            h('span', { className: 'uxr-more-icon' }, h(FlowerGlyph, { size: 14 })),
+            h('span', { className: 'uxr-more-label' }, ENTRY_LABEL)
+          ),
+          h('button', {
+            type: 'button',
+            role: 'menuitem',
+            className: 'uxr-more-pin',
+            title: PIN_LABEL,
+            'aria-label': '将 ' + ENTRY_LABEL + ' 固定到左侧栏',
+            onClick: onPinClick
+          }, h(PinGlyph, { size: 14 }))
         ),
         h('div', { className: 'uxr-more-sep', role: 'presentation' })
       );
@@ -114,12 +225,9 @@ window.__ModuleLoader__.load({
      * forwarded as the html[data-dsh-dark] attribute.
      */
     function AtlasPage(props) {
-      const useTheme = props && props.useTheme;
-      const colorScheme = typeof useTheme === 'function'
-        ? useTheme(function (snapshot) {
-          return snapshot && snapshot.active ? snapshot.active.colorScheme : undefined;
-        })
-        : undefined;
+      const colorScheme = props.useTheme(function (snapshot) {
+        return snapshot && snapshot.active ? snapshot.active.colorScheme : undefined;
+      });
       const isDark = colorScheme === 'dark';
 
       const initialDarkRef = useRef(isDark);
@@ -161,6 +269,47 @@ window.__ModuleLoader__.load({
         };
       });
 
+      let sidebarSlotReady = false;
+      let sidebarEntryDispose = null;
+
+      /** Register the atlas as a native sidebar panel (only while pinned). */
+      function ensureSidebarEntry() {
+        if (!sidebarSlotReady || sidebarEntryDispose !== null) return;
+        try {
+          sidebarEntryDispose = ctx.slots.register({
+            name: 'sidebar.panellist',
+            id: PANEL_ID,
+            order: 25,
+            label: ENTRY_LABEL
+          }, SidebarEntryIcon);
+        } catch (error) {
+          sidebarEntryDispose = null;
+          console.error('[dsh-uiux-reference] could not add the sidebar entry', error);
+        }
+      }
+
+      ctx.slots.inject('sidebar.panellist', function () {
+        sidebarSlotReady = true;
+        if (readPinned()) ensureSidebarEntry();
+        return function () {
+          sidebarSlotReady = false;
+          if (sidebarEntryDispose !== null) {
+            const dispose = sidebarEntryDispose;
+            sidebarEntryDispose = null;
+            try {
+              dispose();
+            } catch (error) {
+              /* the host may already have dropped the registration */
+            }
+          }
+        };
+      });
+
+      function pinToSidebar() {
+        writePinned(true);
+        ensureSidebarEntry();
+      }
+
       ctx.slots.inject('sidebar.panellist.actions', function () {
         return ctx.slots.register({
           name: 'sidebar.panellist.actions',
@@ -174,7 +323,8 @@ window.__ModuleLoader__.load({
                   throw new Error('the layout service is unavailable');
                 }
                 layout.selectPanel(PANEL_ID);
-              }
+              },
+              pinToSidebar: pinToSidebar
             };
           }
         }, MoreMenuRow);
@@ -188,6 +338,6 @@ window.__ModuleLoader__.load({
       });
     }
 
-    return { inject: ['slots'], apply: apply };
+    return { inject: ['slots', 'theme'], apply: apply };
   }
 });

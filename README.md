@@ -1,6 +1,6 @@
 # dsh-uiux-reference · UX｜UI 素材参考集
 
-> 把 300 条 Web 交互与视觉参考搬进 DeepSeek Harness：左侧「更多」一键打开，原站原样、深色跟随 DSH。非 DSH 用户也可以直接看在线网页版。
+> 把 300 条 Web 交互与视觉参考搬进 DeepSeek Harness：左侧「更多」一键打开，还能固定到左侧栏；原站原样、深色跟随 DSH。非 DSH 用户也可以直接看在线网页版。
 
 [![CI](https://github.com/Sara-Chen111/dsh-uiux-reference/actions/workflows/ci.yml/badge.svg)](https://github.com/Sara-Chen111/dsh-uiux-reference/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -17,14 +17,15 @@
 
 [UX｜UI 素材参考集](https://sara-chen111.github.io/dsh-uiux-reference/) 原先是一份单文件 HTML：300 条 Web 交互与视觉示例，每条都带中文 Prompt。本仓库做两件事：
 
-1. **DeepSeek Harness 插件**：安装后，左侧栏「更多」菜单最上面多一行 **「UX｜UI 素材参考集」**。点开，它就在 DSH 的主区整页打开（和「作品」「Memory Palace」那样占主区，左侧栏和当前会话都在）。原站内容与浅色 UI / UX 完全不变；DSH 切到深色时，页面框架跟着变深，示例画面保持原作。
+1. **DeepSeek Harness 插件**：安装后，左侧栏「更多」菜单最上面多一行 **「UX｜UI 素材参考集」**。点开，它就在 DSH 的主区整页打开（和「作品」「Memory Palace」那样占主区，左侧栏和当前会话都在）。也可以点这一行右侧的图钉 **固定到左侧栏**：固定后侧栏会在「作品」与「Memory Palace」之间多一个入口，悬停该行点图钉即可取消固定、回到「更多」菜单。原站内容与浅色 UI / UX 完全不变；DSH 切到深色时，页面框架跟着变深，示例画面保持原作。
 2. **在线网页版**：同一份原站文件原样发布在 GitHub Pages —— <https://sara-chen111.github.io/dsh-uiux-reference/>。不装 DSH 也能直接看。
 
 ## 功能
 
 **插件**
 
-- 入口在左侧栏「更多」菜单的首位：`UX｜UI 素材参考集`（图标用原站自己的蓝色三瓣花）。它不占侧栏主列表，也不会被固定进侧栏。
+- 入口默认在左侧栏「更多」菜单的首位：`UX｜UI 素材参考集`（图标用原站自己的蓝色三瓣花），不占侧栏主列表。
+- **固定到左侧栏**：菜单行右侧有图钉按钮「固定到左侧栏」。点它后，侧栏在「作品」与「Memory Palace」之间出现同名入口（DSH 原生的侧栏面板样式）；悬停该行点图钉可取消固定，入口回到「更多」菜单。是否固定记在浏览器 localStorage（`dsh-uiux-reference:pinned`），刷新后保持，默认不固定。
 - 在 DSH 主区整页展示原站：左侧栏、会话列表保留；点「新会话」或任意会话即可回到对话。
 - 深色跟随 DSH：在 DSH 设置里切换深 / 浅色，参考集不重载 —— 滚动位置、筛选、已打开的预览弹窗都保留。
 - 浅色与直接打开原站完全一致；深色只重绘页面框架（导航、搜索、筛选、卡片外壳、标签、按钮、弹窗、Toast），不碰任何示例预览。
@@ -75,15 +76,17 @@ cd dsh-uiux-reference
 ## 使用
 
 1. 打开 DSH，点左下角的 **更多**。
-2. 点菜单最上面的 **UX｜UI 素材参考集**。
+2. 点菜单最上面的 **UX｜UI 素材参考集**（只打开）；或点它右边的图钉 **固定到左侧栏** —— 以后直接点侧栏入口打开。
 3. 参考集在主区打开：搜索、筛选、收藏、放大预览、复制 Prompt 都和原站一样。
 4. 想回对话：点左侧「新会话」，或点任意一个会话。
 5. 想换深浅：到 DSH 的外观 / 主题设置里切换；参考集会跟着变，不用刷新。
+6. 想取消固定：把鼠标移到侧栏那行，点右侧的图钉；它会从侧栏消失并回到「更多」菜单。
 
 ## 数据与边界
 
 - **原站内容没有改动**：`docs/index.html` 是 v0.2.0 源文件的副本（SHA-256 `7f7f73091e9522931db26c4621756e600c80941e8a991913f1100b52c0b9d3e0`，与源文件一致）。插件版内嵌的也是它，唯一的添加是一段只在深色下生效的 `<style>`（约 4.8 KB，只覆盖页面框架）。
 - **收藏 / 减少动效只存在当前浏览器的 localStorage**（键 `ux-atlas-1-fav`、`ux-atlas-1-quiet`），不跨设备、不联网、没有账号。清浏览器数据会丢失。
+- **固定入口的偏好**也存在 localStorage（键 `dsh-uiux-reference:pinned`），不跨设备。默认不固定。若在侧栏点了取消固定后没有重新打开过「更多」就直接刷新，固定状态可能按旧值恢复 —— DSH 自己的 pin 状态只在内存里，本插件只能在自己的「更多」菜单渲染时把它写回本地。
 - **插件里的收藏从零开始**：这是新的入口，不迁移原站本地打开时的收藏（已确认的取舍）。在线网页版和插件版不同源，两处的本地数据互不相通。
 - **深色是「原样为主 · 跟随 DSH」**：浅色一点不变；深色下页面框架变成深色，但所有示例的演示画面（SVG / Canvas / 内联配色）保持原样 —— 那是作品内容本身。
 - **页面用 iframe + `srcdoc` 内嵌**：不加载任何网络地址；原站的内联脚本在 DSH 的 CSP 下可运行（已用 Chrome 实测同一 CSP）。
@@ -94,10 +97,10 @@ cd dsh-uiux-reference
 
 ```bash
 node build.mjs                 # 重新生成 client.js（内嵌 docs/index.html + src/*.css）
-node --test test/*.test.mjs    # 9 项构建 / 契约测试
+node --test test/*.test.mjs    # 11 项构建 / 契约测试
 ```
 
-- 无 npm 依赖：运行时唯一的外部模块是 DSH 提供的 `react`；不 import 任何 `@deepseek-ai/*` 客户端包，样式只用 `--dsw-alias-*` 主题 token。
+- 无 npm 依赖：运行时唯一的外部模块是 DSH 提供的 `react`；不 import 任何 `@deepseek-ai/*` 客户端包。样式使用 Host 的 CSS 变量（`--dsw-alias-*`、`--dsw-radius-*`、侧栏的 `--dsh-menu-row-height`、`--dsh-frame-top-clearance`）；品牌蓝 `#3052ec` / 深色 `#8ea6ff` 是原站 logo 的颜色。
 - `src/client.js` 是模板（三个 `__UXR_*__` 占位符）；`client.js` 是提交进仓库的构建产物。
 - `build.mjs` 会校验 `docs/index.html` 中 `<html lang="zh-Hans">` 与 `</head>` 各恰好出现一次，避免内嵌破坏结构。
 
@@ -121,14 +124,14 @@ dsh-uiux-reference/
 
 ## 验证
 
-- `node --test test/*.test.mjs`：9 项通过（manifest、内嵌一致性、模块加载、slot 注册、入口点击、深浅初始渲染、iframe 主题切换、深色只碰 chrome、图标）。
+- `node --test test/*.test.mjs`：11 项通过（manifest、内嵌一致性、模块加载、slot 注册、入口点击、固定到左侧栏 + 本地记忆、已固定条目的启动注册、深浅初始渲染、iframe 主题切换、深色只碰 chrome、图标）。
 - 已在本机 DSH **0.3.0-rc.4** 安装：`plugin_manager install_bundle` → `application: applied`，`warnings: []`；`cordis_inspect` 显示 `sidebar.panellist.actions` 里有 `dsh-uiux-reference-more`（order -10），`main` 里有 `dsh-uiux-reference` 且 active。
 - 截图由 Chrome headless 渲染真实页面得到：浅色直接打开 `docs/index.html`；深色在同一页面注入 `src/dark.css` 并加 `data-dsh-dark`。
-- **未完成的验证**：本轮对 DeepSeek Harness 窗口的 Computer Use 授权请求超时（`APP_ACCESS_TIMED_OUT`），故没能实机点击「更多 → UX｜UI 素材参考集」并截下 DSH 内的画面；Web GUI 也需要登录凭证而无法从新客户端打开。详细记录与建议的验收步骤见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
+- **未完成的验证**：本轮对 DeepSeek Harness 窗口的 Computer Use 授权请求超时（`APP_ACCESS_TIMED_OUT`），故没能实机点击「更多 → UX｜UI 素材参考集」「固定到左侧栏」并截下 DSH 内的画面；Web GUI 也需要登录凭证而无法从新客户端打开。改码后用 `set_plugin` 重新应用（`applied`），按 DSH 文档改动的 `client.js` 会经 Client HMR 到已开页面，但这一环没法实机确认；刷新页面后一定加载新 bundle。详细记录与建议的验收步骤见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
 
 ## English summary
 
-`dsh-uiux-reference` is a DeepSeek Harness plugin that adds one row — **UX｜UI 素材参考集** — to the sidebar's **More** menu and opens the original 300-entry UX/UI reference atlas full-page in the main panel. The original single-file site is embedded verbatim (iframe `srcdoc`); the only additions are a chrome-only dark stylesheet that follows the DSH theme and a menu row. The untouched original is also published at <https://sara-chen111.github.io/dsh-uiux-reference/>. MIT licensed. Tested against DSH 0.3.0-rc.4.
+`dsh-uiux-reference` is a DeepSeek Harness plugin that adds one row — **UX｜UI 素材参考集** — to the sidebar's **More** menu (with a pin button to keep it in the left sidebar) and opens the original 300-entry UX/UI reference atlas full-page in the main panel. The original single-file site is embedded verbatim (iframe `srcdoc`); the only additions are a chrome-only dark stylesheet that follows the DSH theme and a menu row. The untouched original is also published at <https://sara-chen111.github.io/dsh-uiux-reference/>. MIT licensed. Built for DSH 0.3.0-rc.4; see `docs/VERIFICATION.md` for what was and wasn't exercised.
 
 ## License
 
